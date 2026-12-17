@@ -12,17 +12,17 @@ final readonly class CadastralImporter
     private Gdal $gdal;
     private CuzkArchive $archive;
 
-    public function __construct(private string $dataPath, string $schemaPath)
+    public function __construct(private string $dataPath, string $schemaPath, ?CuzkArchive $archive = null)
     {
         $this->gdal = new Gdal($schemaPath);
-        $this->archive = new CuzkArchive();
+        $this->archive = $archive ?? new CuzkArchive();
     }
 
     /**
      * @param array<int, string> $areas Cadastral area codes and their names.
-     * @return array<string, mixed> Published snapshot metadata.
+     * @return array<string, mixed>|null Published snapshot metadata, or null if a refresh found no changes.
      */
-    public function run(array $areas): array
+    public function run(array $areas, bool $refresh = false): ?array
     {
         if ($areas === []) {
             throw new RuntimeException('Configure at least one cadastral area.');
@@ -42,11 +42,16 @@ final readonly class CadastralImporter
                 throw new RuntimeException('A cadastral import is already running.');
             }
 
+            $fingerprint = $this->prepareInputs($areas, $cachePath, $refresh);
+            if ($refresh && $this->hasCurrentInputs($fingerprint)) {
+                return null;
+            }
+
             $id = gmdate('Ymd\THis\Z') . '-' . bin2hex(random_bytes(6));
             $stagingPath = "{$snapshotsPath}/.building-{$id}";
             $this->createDirectory($stagingPath);
             try {
-                return $this->build($areas, $id, $stagingPath, $cachePath);
+                return $this->build($areas, $id, $stagingPath, $cachePath, $fingerprint);
             } finally {
                 if (is_dir($stagingPath)) {
                     foreach (new \FilesystemIterator($stagingPath) as $entry) {
@@ -60,7 +65,47 @@ final readonly class CadastralImporter
         }
     }
 
-    private function build(array $areas, string $id, string $stagingPath, string $cachePath): array
+    private function prepareInputs(array $areas, string $cachePath, bool $refresh): string
+    {
+        $inputs = [];
+        foreach ($areas as $areaCode => $areaName) {
+            $code = (string) $areaCode;
+            if (!preg_match('/\A[0-9]{6}\z/', $code)) {
+                throw new RuntimeException("Invalid cadastral area code: {$code}.");
+            }
+            $inputs[] = [
+                'code' => $code,
+                'name' => $areaName,
+                'source_url' => CuzkArchive::url($code),
+                'sha256' => $this->archive->prepare($code, "{$cachePath}/{$code}.zip", $refresh),
+            ];
+        }
+        return hash('sha256', json_encode($inputs, JSON_THROW_ON_ERROR));
+    }
+
+    private function hasCurrentInputs(string $fingerprint): bool
+    {
+        $current = $this->readManifest($this->dataPath . '/current.json');
+        $id = $current['snapshot_id'] ?? null;
+        if (!is_string($id) || !preg_match('/\A[0-9]{8}T[0-9]{6}Z-[a-f0-9]{12}\z/', $id)) {
+            return false;
+        }
+        $directory = $this->dataPath . "/snapshots/{$id}";
+        $snapshot = $this->readManifest($directory . '/snapshot.json');
+
+        return ($snapshot['source_fingerprint'] ?? null) === $fingerprint
+            && is_file($directory . '/parcels.mbtiles')
+            && is_file($directory . '/parcels.sqlite');
+    }
+
+    private function readManifest(string $path): ?array
+    {
+        $contents = is_file($path) && is_readable($path) ? file_get_contents($path) : false;
+        $manifest = $contents === false ? null : json_decode($contents, true);
+        return is_array($manifest) ? $manifest : null;
+    }
+
+    private function build(array $areas, string $id, string $stagingPath, string $cachePath, string $fingerprint): array
     {
         $packagePath = $stagingPath . '/source.gpkg';
         $tilesPath = $stagingPath . '/parcels.mbtiles';
@@ -68,10 +113,6 @@ final readonly class CadastralImporter
 
         foreach ($areas as $areaCode => $areaName) {
             $code = (string) $areaCode;
-            if (!preg_match('/\A[0-9]{6}\z/', $code)) {
-                throw new RuntimeException("Invalid cadastral area code: {$code}.");
-            }
-
             fwrite(STDOUT, "Importing {$areaName} ({$code}).\n");
             $xmlPath = $this->archive->extract($code, "{$cachePath}/{$code}.zip", $stagingPath);
             $this->gdal->appendArea($code, $xmlPath, $packagePath);
@@ -88,15 +129,24 @@ final readonly class CadastralImporter
             'bounds' => $this->readTileBounds($tilesPath),
             'areas' => $areaSummary,
         ];
-        $metadata = json_encode($snapshot, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-        if (file_put_contents($stagingPath . '/snapshot.json', $metadata . "\n") === false
+        $jsonFlags = JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR;
+        $manifest = json_encode($snapshot + ['source_fingerprint' => $fingerprint], $jsonFlags) . "\n";
+        $metadata = json_encode($snapshot, $jsonFlags) . "\n";
+        if (file_put_contents($stagingPath . '/snapshot.json', $manifest) !== strlen($manifest)
             || !rename($stagingPath, $this->dataPath . "/snapshots/{$id}")) {
             throw new RuntimeException('Cannot finalize the staged snapshot.');
         }
         $pointerPath = $this->dataPath . '/current.json';
-        if (file_put_contents($pointerPath . '.tmp', $metadata . "\n") === false
-            || !rename($pointerPath . '.tmp', $pointerPath)) {
-            throw new RuntimeException('Cannot update the current snapshot.');
+        $temporaryPointer = $pointerPath . '.tmp';
+        try {
+            if (file_put_contents($temporaryPointer, $metadata) !== strlen($metadata)
+                || !rename($temporaryPointer, $pointerPath)) {
+                throw new RuntimeException('Cannot update the current snapshot.');
+            }
+        } finally {
+            if (is_file($temporaryPointer)) {
+                unlink($temporaryPointer);
+            }
         }
 
         return $snapshot;
