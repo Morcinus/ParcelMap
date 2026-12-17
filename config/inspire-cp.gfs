@@ -1,0 +1,29 @@
+<GMLFeatureClassList>
+  <GMLFeatureClass>
+    <Name>CadastralParcel</Name>
+    <ElementPath>CadastralParcel</ElementPath>
+    <GeometryElementPath>geometry</GeometryElementPath>
+    <SRSName>EPSG:4258</SRSName>
+    <PropertyDefn>
+      <Name>label</Name>
+      <ElementPath>label</ElementPath>
+      <Type>String</Type>
+    </PropertyDefn>
+    <PropertyDefn>
+      <Name>area_value</Name>
+      <ElementPath>areaValue</ElementPath>
+      <Type>Real</Type>
+    </PropertyDefn>
+  </GMLFeatureClass>
+  <GMLFeatureClass>
+    <Name>CadastralZoning</Name>
+    <ElementPath>CadastralZoning</ElementPath>
+    <GeometryElementPath>geometry</GeometryElementPath>
+    <SRSName>EPSG:4258</SRSName>
+    <PropertyDefn>
+      <Name>label</Name>
+      <ElementPath>label</ElementPath>
+      <Type>String</Type>
+    </PropertyDefn>
+  </GMLFeatureClass>
+</GMLFeatureClassList>

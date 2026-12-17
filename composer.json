@@ -1,0 +1,22 @@
+{
+    "name": "parcel-map/parcel-map",
+    "description": "A local cadastral parcel map for the Jičín district",
+    "require": {
+        "php": "^8.4",
+        "ext-curl": "*",
+        "ext-pdo": "*",
+        "ext-pdo_sqlite": "*",
+        "ext-zip": "*"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^13"
+    },
+    "autoload": {
+        "psr-4": {
+            "ParcelMap\\": "src/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit tests"
+    }
+}
