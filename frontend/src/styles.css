@@ -42,7 +42,7 @@ body { margin: 0; }
 .workspace { flex: 1; min-height: 0; display: flex; position: relative; }
 .map-panel { flex: 1; position: relative; min-width: 0; background: #e8eee6; }
 .map-canvas { position: absolute; inset: 0; }
-.map-message, .mobile-hint {
+.map-message {
   position: absolute;
   right: 12px;
   left: 12px;
@@ -59,29 +59,21 @@ body { margin: 0; }
 }
 
 .sidebar {
+  position: absolute;
+  z-index: 1;
+  top: 84px;
+  right: 14px;
   width: clamp(272px, 26vw, 350px);
-  flex: 0 0 auto;
+  max-height: calc(100% - 120px);
   overflow: auto;
+  padding: 22px;
   background: #fbfcf8;
-  border-left: 1px solid #dfe5dc;
+  border: 1px solid #dfe5dc;
+  border-radius: 10px;
+  box-shadow: 0 4px 16px rgba(35, 51, 45, .16);
 }
-.sidebar-section { padding: 22px; border-bottom: 1px solid #e6ebe2; }
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; }
 .section-heading h2 { margin: 0; color: #21382b; font-size: 1rem; letter-spacing: -0.015em; }
-.empty-detail {
-  margin-top: 16px;
-  padding: 16px;
-  border: 1px dashed #c9d6c9;
-  border-radius: 10px;
-  background: #f2f5ee;
-}
-.empty-detail strong { font-size: .9rem; }
-.empty-detail p { margin: 5px 0 0; font-size: .86rem; color: #53675c; }
-.coverage-total { font-size: .76rem; color: #3d6651; background: #e8f0e5; border-radius: 20px; padding: 4px 8px; white-space: nowrap; }
-.coverage ul { list-style: none; padding: 0; margin: 10px 0 0; }
-.coverage li { display: flex; justify-content: space-between; gap: 8px; padding: 10px 0; font-size: .85rem; }
-.coverage li + li { border-top: 1px solid #e6ebe2; }
-.coverage li span:last-child { color: #53675c; font-variant-numeric: tabular-nums; }
 
 .parcel-details { margin: 10px 0 0; }
 .parcel-details > div { padding: 12px 0; }
@@ -91,7 +83,7 @@ body { margin: 0; }
 .parcel-details .parcel-number dd { font-size: 1.65rem; letter-spacing: -.03em; color: #21382b; }
 .parcel-details small { color: #53675c; font-weight: normal; margin-left: 4px; }
 .loading-inline { display: flex; align-items: center; gap: 9px; font-size: .88rem; padding: 12px 0; }
-.sidebar-section .mantine-Alert-root { margin-top: 12px; }
+.sidebar .mantine-Alert-root { margin-top: 12px; }
 .startup { margin: auto; max-width: min(460px, 90vw); }
 .startup code { display: block; margin: 10px 0 14px; overflow-wrap: anywhere; }
 .mantine-Drawer-content { border-radius: 14px 14px 0 0; }

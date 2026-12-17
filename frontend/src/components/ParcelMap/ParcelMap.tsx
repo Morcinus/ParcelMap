@@ -15,10 +15,9 @@ type Props = {
   mapRef: RefObject<Map | null>;
   selectedParcelId: string | null;
   onSelectParcel: (parcelId: string | null) => void;
-  onParcelZoom: (visible: boolean) => void;
 };
 
-export function ParcelMap({ snapshot, mapRef, selectedParcelId, onSelectParcel, onParcelZoom }: Props) {
+export function ParcelMap({ snapshot, mapRef, selectedParcelId, onSelectParcel }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -57,9 +56,6 @@ export function ParcelMap({ snapshot, mapRef, selectedParcelId, onSelectParcel, 
       instance.addControl(new AttributionControl({ compact: true }), 'bottom-right');
       fitOverview(instance, snapshot);
 
-      const updateZoom = () => onParcelZoom(instance.getZoom() >= parcelMinZoom);
-      instance.on('zoom', updateZoom);
-      updateZoom();
       instance.on('movestart', () => setLoading(true));
       instance.on('idle', () => setLoading(false));
       instance.on('click', (event) => {
@@ -77,7 +73,7 @@ export function ParcelMap({ snapshot, mapRef, selectedParcelId, onSelectParcel, 
       map?.remove();
       if (mapRef.current === map) mapRef.current = null;
     };
-  }, [snapshot, mapRef, onSelectParcel, onParcelZoom]);
+  }, [snapshot, mapRef, onSelectParcel]);
 
   useEffect(() => {
     const map = mapRef.current;

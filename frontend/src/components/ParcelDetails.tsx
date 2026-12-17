@@ -4,26 +4,17 @@ import type { Parcel } from '../api/parcelApi';
 const numberFormatter = new Intl.NumberFormat('cs-CZ');
 
 export type ParcelDetailsState =
-  | { kind: 'empty' }
   | { kind: 'loading' }
   | { kind: 'failed' }
   | { kind: 'parcel'; parcel: Parcel };
 
 type Props = {
   details: ParcelDetailsState;
-  isParcelZoom: boolean;
   onRetry: () => void;
 };
 
-export function ParcelDetails({ details, isParcelZoom, onRetry }: Props) {
+export function ParcelDetails({ details, onRetry }: Props) {
   switch (details.kind) {
-    case 'empty':
-      return (
-        <div className="empty-detail">
-          <strong>Vyberte parcelu</strong>
-          <p>{isParcelZoom ? 'Klikněte na parcelu v mapě.' : 'Přibližte mapu pro výběr parcely.'}</p>
-        </div>
-      );
     case 'loading':
       return <div className="loading-inline" role="status"><Loader size="xs" /> Načítám údaje o parcele…</div>;
     case 'failed':
