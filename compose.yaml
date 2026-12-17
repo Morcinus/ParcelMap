@@ -1,0 +1,12 @@
+services:
+  importer:
+    build:
+      context: .
+      dockerfile: Dockerfile.importer
+    profiles: [tools]
+    command: ["php", "scripts/import.php"]
+    volumes:
+      - parcel-data:/data
+
+volumes:
+  parcel-data:

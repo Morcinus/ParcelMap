@@ -1,0 +1,17 @@
+FROM php:8.4-cli-alpine3.23
+
+RUN apk add --no-cache gdal-tools libzip unzip \
+    && apk add --no-cache --virtual .zip-build $PHPIZE_DEPS libzip-dev \
+    && docker-php-ext-install zip \
+    && apk del .zip-build
+
+COPY --from=composer/composer:2-bin /composer /usr/local/bin/composer
+
+WORKDIR /app
+COPY composer.json composer.lock ./
+RUN composer install --no-interaction --no-progress --prefer-dist
+
+COPY config/ config/
+COPY scripts/ scripts/
+COPY src/ src/
+COPY tests/ tests/
