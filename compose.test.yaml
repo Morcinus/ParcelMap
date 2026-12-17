@@ -1,0 +1,23 @@
+services:
+  web:
+    ports: !reset []
+    volumes: !override
+      - fixture-data:/data:ro
+
+  importer:
+    volumes: !override
+      - fixture-data:/fixture-data
+
+  browser-tests:
+    build:
+      context: .
+      dockerfile: Dockerfile.e2e
+    environment:
+      PLAYWRIGHT_BASE_URL: http://web:8080
+    init: true
+    shm_size: 1gb
+    depends_on:
+      - web
+
+volumes:
+  fixture-data:

@@ -1,0 +1,14 @@
+FROM node:24-alpine AS frontend
+WORKDIR /app
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ .
+RUN npm run build
+
+FROM php:8.4-cli-alpine3.23
+WORKDIR /app
+COPY src/Web/ src/Web/
+COPY web/router.php web/router.php
+COPY --from=frontend /app/dist/ web/public/
+ENV PHP_CLI_SERVER_WORKERS=4
+CMD ["php", "-S", "0.0.0.0:8080", "-t", "web/public", "web/router.php"]
