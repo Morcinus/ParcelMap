@@ -23,11 +23,25 @@ final readonly class CuzkArchive
         $this->request = $request ?? $this->requestArchive(...);
     }
 
+    /**
+     * Return the ČÚZK ZIP download URL for a cadastral area in EPSG:4258.
+     *
+     * @param string $code The six-digit cadastral area code.
+     */
     public static function url(string $code): string
     {
         return "https://services.cuzk.gov.cz/gml/inspire/cp/epsg-4258/{$code}.zip";
     }
 
+    /**
+     * Use the cached ZIP or download it if needed. Refresh mode checks ČÚZK for changes.
+     *
+     * @param string $code The six-digit cadastral area code.
+     * @param string $archivePath Local path to the cached ZIP.
+     * @param bool $refresh Whether to check for a newer ZIP when the cached copy exists.
+     * @return string The SHA-256 checksum of the ZIP ready for import.
+     * @throws RuntimeException If the ZIP cannot be read, downloaded, validated, or saved.
+     */
     public function prepare(string $code, string $archivePath, bool $refresh): string
     {
         $cachedChecksum = is_file($archivePath) ? $this->checksum($archivePath) : null;
@@ -38,6 +52,15 @@ final readonly class CuzkArchive
         return $this->download($code, $archivePath, $cachedChecksum);
     }
 
+    /**
+     * Extract the expected GML document from a prepared ZIP.
+     *
+     * @param string $code The six-digit area code used to identify the XML or GML entry.
+     * @param string $archivePath Local path to the prepared ZIP.
+     * @param string $directory Destination directory for the extracted document.
+     * @return string Path to the extracted GML document.
+     * @throws RuntimeException If the ZIP cannot be opened or the expected document cannot be extracted.
+     */
     public function extract(string $code, string $archivePath, string $directory): string
     {
         $archive = $this->openArchive($archivePath);
