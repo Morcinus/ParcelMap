@@ -12,8 +12,7 @@ export function App() {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [snapshotError, setSnapshotError] = useState<number | null>(null);
   const [selectedParcelId, setSelectedParcelId] = useState<string | null>(null);
-  const [details, setDetails] = useState<ParcelDetailsState>({ kind: 'empty' });
-  const [isParcelZoom, setIsParcelZoom] = useState(false);
+  const [details, setDetails] = useState<ParcelDetailsState | null>(null);
   const compact = useMediaQuery('(max-width: 720px)');
   const detailRequest = useRef<AbortController | null>(null);
   const mapRef = useRef<Map | null>(null);
@@ -35,7 +34,7 @@ export function App() {
     detailRequest.current?.abort();
     setSelectedParcelId(parcelId);
     if (!parcelId || !snapshot) {
-      setDetails({ kind: 'empty' });
+      setDetails(null);
       return;
     }
 
@@ -59,8 +58,8 @@ export function App() {
     selectParcel(null);
   }
 
-  const parcelDetails = (
-    <ParcelDetails details={details} isParcelZoom={isParcelZoom} onRetry={() => selectParcel(selectedParcelId)} />
+  const parcelDetails = details && (
+    <ParcelDetails details={details} onRetry={() => selectParcel(selectedParcelId)} />
   );
 
   return (
@@ -74,24 +73,20 @@ export function App() {
               mapRef={mapRef}
               selectedParcelId={selectedParcelId}
               onSelectParcel={selectParcel}
-              onParcelZoom={setIsParcelZoom}
             />
             {compact ? (
-              <>
-                {!isParcelZoom && <p className="mobile-hint">Přibližte mapu pro výběr parcely.</p>}
-                <Drawer
-                  opened={selectedParcelId !== null}
-                  onClose={closeDetails}
-                  position="bottom"
-                  size="auto"
-                  title="Detail parcely"
-                  closeButtonProps={{ 'aria-label': 'Zavřít detail parcely' }}
-                >
-                  {parcelDetails}
-                </Drawer>
-              </>
-            ) : (
-              <ParcelSidebar areas={snapshot.areas} onCloseDetails={selectedParcelId ? closeDetails : undefined}>
+              <Drawer
+                opened={selectedParcelId !== null}
+                onClose={closeDetails}
+                position="bottom"
+                size="auto"
+                title="Detail parcely"
+                closeButtonProps={{ 'aria-label': 'Zavřít detail parcely' }}
+              >
+                {parcelDetails}
+              </Drawer>
+            ) : parcelDetails && (
+              <ParcelSidebar onCloseDetails={closeDetails}>
                 {parcelDetails}
               </ParcelSidebar>
             )}
