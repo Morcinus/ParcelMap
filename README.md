@@ -8,6 +8,12 @@ Start Docker, then run
 docker compose run --build --rm importer
 ```
 
+## Refresh data
+
+```sh
+docker compose run --build --rm importer php scripts/import.php --refresh
+```
+
 ## Start the map
 
 ```sh
