@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <base:SpatialDataSet xmlns:base="http://inspire.ec.europa.eu/schemas/base/3.3"
     xmlns:cp="http://inspire.ec.europa.eu/schemas/cp/4.0"
+    xmlns:cp-ext="http://services.cuzk.cz/xsd/inspire/cp-ext/4.0"
+    xmlns:xlink="http://www.w3.org/1999/xlink"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xmlns:gml="http://www.opengis.net/gml/3.2">
   <base:member>
     <cp:CadastralZoning gml:id="CZ.659541">
@@ -21,12 +24,12 @@
     </cp:CadastralZoning>
   </base:member>
   <base:member>
-    <cp:CadastralParcel gml:id="CP.fixture-1">
+    <cp-ext:CadastralParcel gml:id="CPX.fixture-1">
       <cp:areaValue uom="m2">321</cp:areaValue>
       <cp:geometry>
-        <gml:MultiSurface gml:id="S.CP.fixture-1" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+        <gml:MultiSurface gml:id="S.CPX.fixture-1" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
           <gml:surfaceMember>
-            <gml:Polygon gml:id="S.CP.fixture-1.1">
+            <gml:Polygon gml:id="S.CPX.fixture-1.1">
               <gml:exterior>
                 <gml:LinearRing>
                   <gml:posList srsDimension="2">50.4500 15.3751 50.4500 15.3752 50.4501 15.3752 50.4501 15.3751 50.4500 15.3751</gml:posList>
@@ -38,10 +41,12 @@
       </cp:geometry>
       <cp:label>st. 4678</cp:label>
       <cp:referencePoint>
-        <gml:Point gml:id="RP.CP.fixture-1" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+        <gml:Point gml:id="RP.CPX.fixture-1" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
           <gml:pos>50.45005 15.37515</gml:pos>
         </gml:Point>
       </cp:referencePoint>
-    </cp:CadastralParcel>
+      <cp-ext:landType xlink:href="https://services.cuzk.cz/registry/codelist/LandTypeValue/OtherArea" />
+      <cp-ext:landUse xlink:href="https://services.cuzk.cz/registry/codelist/LandUseValue/OtherRoads" />
+    </cp-ext:CadastralParcel>
   </base:member>
 </base:SpatialDataSet>

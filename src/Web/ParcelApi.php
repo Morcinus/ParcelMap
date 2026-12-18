@@ -101,10 +101,8 @@ final readonly class ParcelApi
         }
 
         $database = $this->openReadOnlyDatabase($snapshotDirectory . '/parcels.sqlite');
-        $query = $database->prepare(
-            'SELECT parcel_id, parcel_number, cadastral_area_code, cadastral_area_name, area_m2
-             FROM parcels WHERE parcel_id = ?'
-        );
+        // Published snapshots may predate the optional land classification columns.
+        $query = $database->prepare('SELECT * FROM parcels WHERE parcel_id = ?');
         $query->execute([$parcelId]);
         $parcel = $query->fetch(PDO::FETCH_ASSOC);
         if ($parcel === false) {

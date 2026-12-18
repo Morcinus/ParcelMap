@@ -17,6 +17,7 @@ final readonly class Gdal
         $gmlOptions = [
             '-if', 'GML',
             '-oo', "GFS_TEMPLATE={$this->schemaPath}",
+            '-oo', 'GML_ATTRIBUTES_TO_OGR_FIELDS=YES',
             '-oo', 'EXPOSE_GML_ID=YES',
             '-oo', 'DOWNLOAD_SCHEMA=NO',
             '-oo', 'WRITE_GFS=NO',
@@ -28,7 +29,7 @@ final readonly class Gdal
             ...(is_file($packagePath) ? ['-update', '-append'] : []),
             '-nln', 'parcels', '-nlt', 'PROMOTE_TO_MULTI', '-unsetFid',
             '-sql', "SELECT gml_id AS parcel_id, label AS parcel_number, area_value AS area_m2, "
-                . "{$codeLiteral} AS cadastral_area_code FROM CadastralParcel",
+                . "{$codeLiteral} AS cadastral_area_code, land_type_link, land_use_link FROM CadastralParcel",
             $packagePath, $xmlPath,
         ]);
         $this->run([

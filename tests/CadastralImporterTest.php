@@ -15,7 +15,7 @@ final class CadastralImporterTest extends TestCase
     protected function setUp(): void
     {
         $this->dataPath = sys_get_temp_dir() . '/parcelmap-' . bin2hex(random_bytes(6));
-        mkdir($this->dataPath . '/cache', 0775, true);
+        mkdir($this->dataPath . '/cache/cpx', 0775, true);
         $archive = new CuzkArchive(function (string $url, array $requestHeaders, $output): array {
             self::assertNotEmpty($this->responses, "Unexpected request to {$url}");
             [$code, $status, $expectedHeaders, $body, $responseHeaders] = array_shift($this->responses);
@@ -24,7 +24,7 @@ final class CadastralImporterTest extends TestCase
             self::assertSame(strlen($body), fwrite($output, $body));
             return ['status' => $status, 'headers' => $responseHeaders];
         });
-        $this->importer = new CadastralImporter($this->dataPath, dirname(__DIR__) . '/config/inspire-cp.gfs', $archive);
+        $this->importer = new CadastralImporter($this->dataPath, dirname(__DIR__) . '/config/inspire-cpx.gfs', $archive);
         $this->seedArchive($this->fixtureXml());
     }
 
@@ -64,18 +64,37 @@ final class CadastralImporterTest extends TestCase
         $feature = $tile['layers'][0]['features'][0];
         self::assertContains($feature['geometry']['type'], ['Polygon', 'MultiPolygon']);
         $id = $feature['properties']['parcel_id'];
-        self::assertSame('CP.fixture-1', $id);
+        self::assertSame('CPX.fixture-1', $id);
+        self::assertArrayNotHasKey('land_type_link', $feature['properties']);
+        self::assertArrayNotHasKey('land_use_link', $feature['properties']);
 
         $details = new PDO("sqlite:{$directory}/parcels.sqlite");
         $query = $details->prepare('SELECT * FROM parcels WHERE parcel_id = ?');
         $query->execute([$id]);
         self::assertSame([
-            'parcel_id' => 'CP.fixture-1',
+            'parcel_id' => 'CPX.fixture-1',
             'parcel_number' => 'st. 4678',
             'cadastral_area_code' => '659541',
             'cadastral_area_name' => 'Jičín',
             'area_m2' => 321.0,
+            'land_type' => 'Ostatní plocha',
+            'land_use' => 'Ostatní komunikace',
         ], $query->fetch(PDO::FETCH_ASSOC));
+    }
+
+    public function testUnknownLandUseIsStoredAsNull(): void
+    {
+        $this->seedArchive(str_replace(
+            'xlink:href="https://services.cuzk.cz/registry/codelist/LandUseValue/OtherRoads"',
+            'xsi:nil="true" nilReason="http://inspire.ec.europa.eu/codelist/VoidReasonValue/Unknown"',
+            $this->fixtureXml(),
+        ));
+        $snapshot = $this->importer->run([659541 => 'Jičín']);
+        $database = new PDO("sqlite:{$this->dataPath}/snapshots/{$snapshot['snapshot_id']}/parcels.sqlite");
+
+        self::assertSame(['land_type' => 'Ostatní plocha', 'land_use' => null], $database->query(
+            'SELECT land_type, land_use FROM parcels'
+        )->fetch(PDO::FETCH_ASSOC));
     }
 
     public function testFailedBuildKeepsTheCurrentSnapshot(): void
@@ -99,7 +118,7 @@ final class CadastralImporterTest extends TestCase
 
     public function testFirstRefreshDownloadsAnArchiveAndTheNextRefreshUsesItsEtag(): void
     {
-        $cache = $this->dataPath . '/cache/659541.zip';
+        $cache = $this->dataPath . '/cache/cpx/659541.zip';
         $body = file_get_contents($cache);
         unlink($cache);
         $this->queueResponse('659541', 200, body: $body, headers: [
@@ -108,11 +127,14 @@ final class CadastralImporterTest extends TestCase
         ]);
         $this->queueResponse('659541', 304, ['If-None-Match: "jicin-1"']);
         $areas = [659541 => 'Jičín'];
+        $legacyArchive = $this->dataPath . '/cache/659541.zip';
+        $this->writeArchive($legacyArchive, '659541', '<legacy-archive/>');
 
         $snapshot = $this->importer->run($areas, refresh: true);
 
         self::assertSame($snapshot, $this->currentSnapshot());
         self::assertSame($body, file_get_contents($cache));
+        self::assertFileExists($legacyArchive);
         self::assertNull($this->importer->run($areas, refresh: true));
         self::assertSame($snapshot, $this->currentSnapshot());
     }
@@ -121,7 +143,7 @@ final class CadastralImporterTest extends TestCase
     {
         $areas = [659541 => 'Jičín', 776530 => 'Valdice'];
         $before = 'Wed, 16 Dec 2026 00:44:40 GMT';
-        $this->queueResponse('659541', 200, body: file_get_contents($this->dataPath . '/cache/659541.zip'), headers: [
+        $this->queueResponse('659541', 200, body: file_get_contents($this->dataPath . '/cache/cpx/659541.zip'), headers: [
             'etag' => '"jicin-1"',
         ]);
         $this->queueResponse('776530', 200, body: $this->zipContents('776530', $this->fixtureXml('776530')), headers: [
@@ -147,7 +169,7 @@ final class CadastralImporterTest extends TestCase
 
     public function testIdenticalDownloadKeepsTheSnapshotAndUpdatesTheValidator(): void
     {
-        $cache = $this->dataPath . '/cache/659541.zip';
+        $cache = $this->dataPath . '/cache/cpx/659541.zip';
         $body = file_get_contents($cache);
         $areas = [659541 => 'Jičín'];
         $original = $this->importer->run($areas);
@@ -167,7 +189,7 @@ final class CadastralImporterTest extends TestCase
         $directory = $this->dataPath . '/snapshots/' . $original['snapshot_id'];
         file_put_contents($directory . '/snapshot.json', json_encode($original));
 
-        $this->queueResponse('659541', 200, body: file_get_contents($this->dataPath . '/cache/659541.zip'), headers: [
+        $this->queueResponse('659541', 200, body: file_get_contents($this->dataPath . '/cache/cpx/659541.zip'), headers: [
             'etag' => '"jicin-1"',
         ]);
         $this->queueResponse('659541', 304, ['If-None-Match: "jicin-1"']);
@@ -181,7 +203,7 @@ final class CadastralImporterTest extends TestCase
     public function testRetryPublishesAnAlreadyCachedChangeAfterAnotherAreaFails(): void
     {
         $areas = [659541 => 'Jičín', 776530 => 'Valdice'];
-        $this->queueResponse('659541', 200, body: file_get_contents($this->dataPath . '/cache/659541.zip'), headers: [
+        $this->queueResponse('659541', 200, body: file_get_contents($this->dataPath . '/cache/cpx/659541.zip'), headers: [
             'etag' => '"jicin-1"',
         ]);
         $this->queueResponse('776530', 200, body: $this->zipContents('776530', $this->fixtureXml('776530')), headers: [
@@ -218,7 +240,7 @@ final class CadastralImporterTest extends TestCase
     {
         $areas = [659541 => 'Jičín'];
         $original = $this->importer->run($areas);
-        $cache = $this->dataPath . '/cache/659541.zip';
+        $cache = $this->dataPath . '/cache/cpx/659541.zip';
         $body = file_get_contents($cache);
         $this->queueResponse('659541', 200, body: $this->zipContents('776530', $this->fixtureXml('776530')));
         try {
@@ -230,7 +252,7 @@ final class CadastralImporterTest extends TestCase
 
         self::assertSame($body, file_get_contents($cache));
         self::assertSame($original, $this->currentSnapshot());
-        self::assertSame([], glob($this->dataPath . '/cache/*.part'));
+        self::assertSame([], glob($this->dataPath . '/cache/cpx/*.part'));
     }
 
     private function queueResponse(
@@ -247,7 +269,7 @@ final class CadastralImporterTest extends TestCase
     {
         $xml = file_get_contents(__DIR__ . '/fixtures/659541.xml');
         if ($code !== '659541') {
-            $xml = str_replace(['659541', 'CP.fixture-1', 'Jičín'], [$code, "CP.fixture-{$code}", 'Valdice'], $xml);
+            $xml = str_replace(['659541', 'CPX.fixture-1', 'Jičín'], [$code, "CPX.fixture-{$code}", 'Valdice'], $xml);
         }
         return str_replace('>321<', ">{$area}<", $xml);
     }
@@ -273,7 +295,7 @@ final class CadastralImporterTest extends TestCase
 
     private function seedArchive(string $xml): void
     {
-        $this->writeArchive($this->dataPath . '/cache/659541.zip', '659541', $xml);
+        $this->writeArchive($this->dataPath . '/cache/cpx/659541.zip', '659541', $xml);
     }
 
     private function writeArchive(string $path, string $code, string $xml): void

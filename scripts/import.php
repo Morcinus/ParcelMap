@@ -11,7 +11,7 @@ try {
     if ($arguments !== [] && $arguments !== ['--refresh']) {
         throw new InvalidArgumentException('Usage: php scripts/import.php [--refresh]');
     }
-    $importer = new CadastralImporter('/data', dirname(__DIR__) . '/config/inspire-cp.gfs');
+    $importer = new CadastralImporter('/data', dirname(__DIR__) . '/config/inspire-cpx.gfs');
     $areas = require dirname(__DIR__) . '/config/cadastral-areas.php';
     $snapshot = $importer->run($areas, refresh: $arguments === ['--refresh']);
     if ($snapshot === null) {
