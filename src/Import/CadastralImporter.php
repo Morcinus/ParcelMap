@@ -11,11 +11,13 @@ final readonly class CadastralImporter
 {
     private Gdal $gdal;
     private CuzkArchive $archive;
+    private array $landClassifications;
 
     public function __construct(private string $dataPath, string $schemaPath, ?CuzkArchive $archive = null)
     {
         $this->gdal = new Gdal($schemaPath);
         $this->archive = $archive ?? new CuzkArchive();
+        $this->landClassifications = require dirname(__DIR__, 2) . '/config/land-classifications.php';
     }
 
     /**
@@ -28,7 +30,7 @@ final readonly class CadastralImporter
             throw new RuntimeException('Configure at least one cadastral area.');
         }
 
-        $cachePath = $this->dataPath . '/cache';
+        $cachePath = $this->dataPath . '/cache/cpx';
         $snapshotsPath = $this->dataPath . '/snapshots';
         $this->createDirectory($cachePath);
         $this->createDirectory($snapshotsPath);
@@ -80,7 +82,10 @@ final readonly class CadastralImporter
                 'sha256' => $this->archive->prepare($code, "{$cachePath}/{$code}.zip", $refresh),
             ];
         }
-        return hash('sha256', json_encode($inputs, JSON_THROW_ON_ERROR));
+        return hash('sha256', json_encode([
+            'archives' => $inputs,
+            'land_classifications' => $this->landClassifications,
+        ], JSON_THROW_ON_ERROR));
     }
 
     private function hasCurrentInputs(string $fingerprint): bool
@@ -120,6 +125,10 @@ final readonly class CadastralImporter
         }
 
         $areaSummary = $this->writeParcelDetails($areas, $packagePath, $detailsPath);
+        // The land classifications are available in the parcel detail database.
+        (new PDO("sqlite:{$packagePath}"))->exec(
+            'ALTER TABLE parcels DROP COLUMN land_type_link; ALTER TABLE parcels DROP COLUMN land_use_link'
+        );
         $this->gdal->writeTiles($packagePath, $tilesPath);
         unlink($packagePath);
 
@@ -164,13 +173,17 @@ final readonly class CadastralImporter
                 parcel_number TEXT NOT NULL,
                 cadastral_area_code TEXT NOT NULL,
                 cadastral_area_name TEXT NOT NULL,
-                area_m2 REAL
+                area_m2 REAL,
+                land_type TEXT,
+                land_use TEXT
             ) WITHOUT ROWID'
         );
-        $insert = $details->prepare('INSERT INTO parcels VALUES (?, ?, ?, ?, ?)');
+        $insert = $details->prepare('INSERT INTO parcels VALUES (?, ?, ?, ?, ?, ?, ?)');
         $counts = array_fill_keys(array_keys($areas), 0);
         $details->beginTransaction();
-        $parcels = $source->query('SELECT parcel_id, parcel_number, cadastral_area_code, area_m2 FROM parcels');
+        $parcels = $source->query(
+            'SELECT parcel_id, parcel_number, cadastral_area_code, area_m2, land_type_link, land_use_link FROM parcels'
+        );
         while (($parcel = $parcels->fetch(PDO::FETCH_ASSOC)) !== false) {
             $code = $parcel['cadastral_area_code'];
             if ($parcel['parcel_id'] === null || $parcel['parcel_id'] === ''
@@ -183,6 +196,8 @@ final readonly class CadastralImporter
                 $code,
                 $areas[$code],
                 $parcel['area_m2'],
+                $this->landClassifications['land_type'][basename($parcel['land_type_link'] ?? '')] ?? null,
+                $this->landClassifications['land_use'][basename($parcel['land_use_link'] ?? '')] ?? null,
             ]);
             ++$counts[$code];
         }

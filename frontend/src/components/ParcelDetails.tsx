@@ -39,6 +39,14 @@ export function ParcelDetails({ details, onRetry }: Props) {
             <dt>Výměra</dt>
             <dd>{parcel.area_m2 === null ? 'Neuvedena' : `${numberFormatter.format(parcel.area_m2)} m²`}</dd>
           </div>
+          <div>
+            <dt>Druh pozemku</dt>
+            <dd>{parcel.land_type ?? 'Neuvedeno'}</dd>
+          </div>
+          <div>
+            <dt>Způsob využití</dt>
+            <dd>{parcel.land_use ?? 'Neuvedeno'}</dd>
+          </div>
         </dl>
       );
     }

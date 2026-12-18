@@ -14,6 +14,8 @@ export type Parcel = {
   cadastral_area_code: string;
   cadastral_area_name: string;
   area_m2: number | null;
+  land_type?: string | null;
+  land_use?: string | null;
 };
 
 export function snapshotPath(snapshot: Snapshot) {

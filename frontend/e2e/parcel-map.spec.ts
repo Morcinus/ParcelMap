@@ -51,6 +51,8 @@ for (const layout of ['desktop', 'mobile'] as const) {
       const details = panel.getByLabel('Údaje o parcele');
       await expect(details.getByText('st. 4678')).toBeVisible();
       await expect(details.getByText('321 m²')).toBeVisible();
+      await expect(details.getByText('Ostatní plocha', { exact: true })).toBeVisible();
+      await expect(details.getByText('Ostatní komunikace', { exact: true })).toBeVisible();
       await expect(coverageHeading).toHaveCount(0);
       await expect.poll(() => canvas.boundingBox()).toEqual(bounds);
       if (!mobile) {

@@ -14,6 +14,16 @@
       <ElementPath>areaValue</ElementPath>
       <Type>Real</Type>
     </PropertyDefn>
+    <PropertyDefn>
+      <Name>land_type_link</Name>
+      <ElementPath>landType@xlink:href</ElementPath>
+      <Type>String</Type>
+    </PropertyDefn>
+    <PropertyDefn>
+      <Name>land_use_link</Name>
+      <ElementPath>landUse@xlink:href</ElementPath>
+      <Type>String</Type>
+    </PropertyDefn>
   </GMLFeatureClass>
   <GMLFeatureClass>
     <Name>CadastralZoning</Name>

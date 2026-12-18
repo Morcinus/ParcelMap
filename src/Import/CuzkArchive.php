@@ -24,13 +24,13 @@ final readonly class CuzkArchive
     }
 
     /**
-     * Return the ČÚZK ZIP download URL for a cadastral area in EPSG:4258.
+     * Return the ČÚZK extended parcel ZIP URL for a cadastral area in EPSG:4258.
      *
      * @param string $code The six-digit cadastral area code.
      */
     public static function url(string $code): string
     {
-        return "https://services.cuzk.gov.cz/gml/inspire/cp/epsg-4258/{$code}.zip";
+        return "https://services.cuzk.gov.cz/gml/inspire/cpx/epsg-4258/{$code}.zip";
     }
 
     /**
